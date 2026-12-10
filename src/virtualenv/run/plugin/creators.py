@@ -115,7 +115,7 @@ class CreatorSelector(ComponentBuilder):
             choices=choices,
             default=default_value,
             required=False,
-            help=f"create environment via{'' if self.builtin_key is None else f' (builtin = {self.builtin_key})'}",
+            help=f"create environment via{f' (builtin = {self.builtin_key})' if self.builtin_key else ''}",
         )
 
     @staticmethod

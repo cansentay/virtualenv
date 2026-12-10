@@ -63,6 +63,28 @@ def test_creator_plugin_handles_python_39_target(tmp_path: Path, mocker: MockerF
     assert type(session.creator) is PluginCreator
 
 
+@pytest.mark.usefixtures("python_39")
+def test_creator_help_without_builtin_creator(
+    mocker: MockerFixture, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class PluginCreator(ViaGlobalRefApi):
+        @classmethod
+        def can_create(cls, _interpreter: PythonInfo) -> ViaGlobalRefMeta:
+            return ViaGlobalRefMeta()
+
+        def create(self) -> None: ...
+
+    builtin = CreatorSelector.options("virtualenv.create")
+    mocker.patch.object(CreatorSelector, "options", autospec=True, return_value={**builtin, "plugin": PluginCreator})
+    monkeypatch.setenv("COLUMNS", "1000")
+
+    with pytest.raises(SystemExit) as context:
+        cli_run(["--no-seed", "--help"])
+
+    # the creators virtualenv ships refuse Python 3.9, so the help has no builtin creator to name
+    assert (context.value.code, "create environment via (default: plugin)" in capsys.readouterr().out) == (0, True)
+
+
 @pytest.mark.parametrize(
     "option",
     [
